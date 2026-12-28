@@ -31,6 +31,17 @@
 	<string>$(NEWSRADAR_DEFAULT_BASE_URL)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fun.purefeed.newsradar</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>newsradar</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

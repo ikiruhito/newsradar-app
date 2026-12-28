@@ -18,6 +18,20 @@ struct NewsRadarActivityAttributes: ActivityAttributes {
     var storylineId: Int
 }
 
+enum NewOldLabel {
+    static func text(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        switch raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+        case "NEW":
+            return "【新】"
+        case "OLD":
+            return "【旧】"
+        default:
+            return nil
+        }
+    }
+}
+
 enum StageEmoji {
     static func emoji(stage: String?, text: String?) -> String {
         let source = text ?? ""

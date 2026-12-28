@@ -25,7 +25,7 @@ struct NewsRadarLiveActivity: Widget {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
 
-                        if let badge = nonBlank(context.state.newOld) {
+                        if let badge = NewOldLabel.text(context.state.newOld) {
                             Text(badge)
                                 .font(.caption2)
                                 .padding(.horizontal, 6)

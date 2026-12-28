@@ -380,16 +380,19 @@ private struct TimelineEventRow: View {
             .clipShape(Capsule())
     }
 
+    @ViewBuilder
     private func newOldBadge(_ value: String) -> some View {
-        let normalized = value.uppercased()
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let color: Color = normalized == "NEW" ? .red : (normalized == "OLD" ? .gray : .secondary)
-        return Text(value)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color.opacity(0.14))
-            .clipShape(Capsule())
+        if let label = NewOldLabel.text(value) {
+            Text(label)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(color)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(color.opacity(0.14))
+                .clipShape(Capsule())
+        }
     }
 
     private func levelColor(_ level: Int) -> Color {

@@ -4,7 +4,7 @@
 
 ## MVP 范围
 
-- **事件线**：Storyline 列表（`/api/v2/storylines`）与详情（`/api/v2/storyline/{id}`）时间线；阶段映射（threat/deployment/response/mediation/strike/counter/deescalation/statement/other）、等级 A（`level_a` 0-3）、权重 R（`weight_r` 0-100）、可信度、NEW/OLD 标签按字段原样展示，未知字段为 nil 时不造假数据。
+- **事件线**：Storyline 列表（`/api/v2/storylines`）与详情（`/api/v2/storyline/{id}`）时间线；阶段映射（threat/deployment/response/mediation/strike/counter/deescalation/statement/other）、等级 A（`level_a` 0-3）、权重 R（`weight_r` 0-100）、可信度、界面将 `new_old` 标签映射为【新】（新事件）或【旧】（旧事件新进展），未知值不显示徽标，接口枚举不变，未知字段为 nil 时不造假数据。
 - **推送**：后端推送记录 `/api/v2/pushes` 历史列表（含 `level` String/Int 容错），无数据显空状态。
 - **盯守**：`/api/v2/watchlist` 账号与 endpoint 健康计数 + `/api/v2/health` 的 `overall`/`live` 简单页（MVP 占位级）。
 - **设置**：服务器 BaseURL、API Token（非空时 `Authorization: Bearer`）、通知开关（仅本地通知示例 `scheduleLocal(title:body:)`）。
@@ -19,6 +19,15 @@
 - **BGAppRefresh 由系统调度，不保证时效**：`BGTaskScheduler` 的 `earliestBeginDate` 只是最早时间，系统可能延后或跳过；`UIBackgroundModes=fetch` 不提供保活。
 - **Activity 最长约 8 小时**：`ActivityContent` 的 `staleDate` 设为 8 小时后，iOS 实时活动有系统时限（约 8 小时），过期后需重新启动。
 - 系统未开启实时活动时，详情页会提示「系统未开启实时活动，请在设置中允许」。
+
+## 深链
+
+- App 在 `Info.plist` 注册 `newsradar` scheme，支持 `newsradar://storyline/{id}` 和 `newsradar://storyline?id={id}`。仅接受正整数 `id`；scheme、host 或 id 非法时不改动当前路由状态。
+- 锁屏卡片和灵动岛点击沿用实时活动已有的 `.widgetURL(newsradar://storyline/{id})` 交付方式，经 `onOpenURL` 进入 `DeepLinkRouter`。
+- 本地通知调用 `scheduleLocal(title:body:storylineId:)` 时，若提供事件线 id，会写入 `userInfo` 的 `storyline_id` 与 `deep_link`。App 启动时设置的 `UNUserNotificationCenterDelegate` 在点击后读取这些字段并调用共享路由；本地通知点击深链已接。
+- 冷启动：URL 场景下 `onOpenURL` 在视图出现后触发；通知点击则由 delegate 回调写入待处理 id。列表页会在首次 `.task` 的加载前消费 `pendingStorylineId`，未在该阶段消费的由 `onChange` 消费，因此加载先后与点击时序不影响跳转。
+- 热启动：`onOpenURL` 或通知 delegate 写入共享路由后，已显示或重新选中的事件线列表通过 `onChange` 消费。两种启动方式都会先把选中 Tab 设为事件线页（0），再将导航 `path` 设为 `[id]` 直达详情。
+- 深链详情在列表数据尚未返回时使用只带 `id`、其余字段为 nil 的占位 `Storyline`，不伪造标题或进展；详情页按 id 自加载。APNs 远程通知本身仍未接入，本地通知深链能力不代表远程推送链路已开通。
 
 ## 服务器与鉴权（不硬编码）
 
@@ -62,7 +71,7 @@ xcodebuild -project NewsRadar.xcodeproj -scheme NewsRadar \
 
 ## 二期清单
 
-- APNs 正式接入：开发者账号签名、Push capability、device token 注册与上报后端接口约定、通知点击深链到 `StorylineDetailView`。
+- APNs 正式接入：开发者账号签名、Push capability、device token 注册与上报后端接口约定，以及 APNs 远程通知链路的端到端深链验证（本地通知点击深链到 `StorylineDetailView` 已完成）。
 - 后端实时推送源对接（替代/并行 Bark）：富媒体通知、静默推送触发刷新、未读角标同步。
 - Live Activities 二期仅剩 APNs 远程更新：Activity push token 收集与上报接口、服务端按 `<bundleId>.push-type.liveactivity` 下发 `ContentState` 更新（本地启动/更新/结束、前台与 BGAppRefresh 同步已完成）。
 - Watchlist/Health 完整页：endpoint 明细、`last_error`/`consecutive_failures` 展示、service_board/latency 详情与刷新。

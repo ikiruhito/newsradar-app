@@ -4,16 +4,18 @@ import SwiftUI
 struct StorylineListView: View {
     let settings: AppSettings
 
+    @ObservedObject private var router = DeepLinkRouter.shared
     @State private var items: [Storyline] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var path: [Int] = []
 
     init(settings: AppSettings) {
         self.settings = settings
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if isLoading && items.isEmpty {
                     Section {
@@ -83,9 +85,7 @@ struct StorylineListView: View {
 
                     Section {
                         ForEach(items, id: \.id) { storyline in
-                            NavigationLink {
-                                StorylineDetailView(settings: settings, storyline: storyline)
-                            } label: {
+                            NavigationLink(value: storyline.id) {
                                 StorylineRow(storyline: storyline)
                             }
                         }
@@ -99,9 +99,38 @@ struct StorylineListView: View {
             .refreshable {
                 await load()
             }
+            .navigationDestination(for: Int.self) { id in
+                StorylineDetailView(
+                    settings: settings,
+                    storyline: items.first(where: { $0.id == id }) ?? Storyline(
+                        id: id,
+                        title: nil,
+                        country: nil,
+                        actors_key: nil,
+                        status: nil,
+                        current_stage: nil,
+                        first_event_at: nil,
+                        last_progress_at: nil,
+                        created_at: nil,
+                        updated_at: nil,
+                        version: nil
+                    )
+                )
+            }
+            .onChange(of: router.pendingStorylineId) { _, _ in
+                consumePendingIfNeeded()
+            }
             .task {
+                consumePendingIfNeeded()
                 await load()
             }
+        }
+    }
+
+    @MainActor
+    private func consumePendingIfNeeded() {
+        if let id = router.consumePending() {
+            path = [id]
         }
     }
 
