@@ -4,6 +4,12 @@ import SwiftUI
 struct NewsRadarApp: App {
     @StateObject private var settings = AppSettings()
     @StateObject private var notifications = NotificationManager()
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // 仅注册本地 BGAppRefresh；无 APNs 远程更新
+        LiveActivityManager.shared.registerBackgroundTask()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -30,6 +36,14 @@ struct NewsRadarApp: App {
             }
             .environmentObject(settings)
             .environmentObject(notifications)
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    Task {
+                        await LiveActivityManager.shared.refreshAll(settings: settings)
+                        LiveActivityManager.shared.scheduleBackgroundRefresh()
+                    }
+                }
+            }
         }
     }
 }

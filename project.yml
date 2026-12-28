@@ -24,6 +24,7 @@ targets:
         excludes:
           - "Info.plist"
           - "NewsRadar.entitlements"
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "fun.purefeed.newsradar" # 占位（待定）
@@ -39,6 +40,7 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: NewsRadarWidgets
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "fun.purefeed.newsradar.widgets" # 占位（待定）

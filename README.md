@@ -8,8 +8,17 @@
 - **推送**：后端推送记录 `/api/v2/pushes` 历史列表（含 `level` String/Int 容错），无数据显空状态。
 - **盯守**：`/api/v2/watchlist` 账号与 endpoint 健康计数 + `/api/v2/health` 的 `overall`/`live` 简单页（MVP 占位级）。
 - **设置**：服务器 BaseURL、API Token（非空时 `Authorization: Bearer`）、通知开关（仅本地通知示例 `scheduleLocal(title:body:)`）。
-- **Live Activities**：`NewsRadarWidgets` 锁屏大号 emoji 卡片骨架（`NSSupportsLiveActivities=true`）。**当前未接 APNs 远程更新**，仅作本地 Activity 骨架。
+- **Live Activities（本地完整实现）**：`NewsRadarWidgets` 锁屏大号 emoji 卡片（`NSSupportsLiveActivities=true`）。在 `StorylineDetailView` 的「锁屏卡片」区启动/更新/结束 Activity；App 回到前台（`scenePhase == .active`）与系统 `BGAppRefreshTask`（`fun.purefeed.newsradar.refresh`）时遍历现有 Activity 拉取 `storylineDetail` 同步最新进展；`ContentState` 由 `storyline + latest TimelineEvent` 组装，无 APNs 远程更新。
+- **Live Activities emoji 映射**：先按文本关键词（空袭/轰炸→✈️、导弹→🚀、军舰/舰队/航母→🚢、地震→🌍、海啸→🌊、制裁→🚫、关税→💰、股市/暴跌/市场大跌→📉、战争/开战→⚔️），无关键词按阶段（strike→⚔️、counter→🚀、deployment→🚢、threat→⚠️、response→🗣️、mediation→🤝、deescalation→🕊️、statement→📢、other→🌍）；阶段中文标签：打击/反击/调兵/威胁/回应/斡旋/降温/表态/其他。
 - 错误信封 `{ok,data,error,meta}` 与分页 `?limit=&cursor=`（`items`/`next_cursor`）由网络层契约统一处理。
+
+## 无APNs时的真实边界
+
+- **App 被杀或长时间后台时卡片不会远程更新**：本实现没有 APNs 远程更新（`pushType=nil`），Activity 只在 App 内或系统唤醒时被更新。
+- **实时提醒靠 Bark**：本机不接收远程推送；实时响铃由 Bark 通道负责，点开 App 后详情页加载并自动同步卡片。
+- **BGAppRefresh 由系统调度，不保证时效**：`BGTaskScheduler` 的 `earliestBeginDate` 只是最早时间，系统可能延后或跳过；`UIBackgroundModes=fetch` 不提供保活。
+- **Activity 最长约 8 小时**：`ActivityContent` 的 `staleDate` 设为 8 小时后，iOS 实时活动有系统时限（约 8 小时），过期后需重新启动。
+- 系统未开启实时活动时，详情页会提示「系统未开启实时活动，请在设置中允许」。
 
 ## 服务器与鉴权（不硬编码）
 
@@ -42,7 +51,7 @@ xcodebuild -project NewsRadar.xcodeproj -scheme NewsRadar \
 
 1. **开发者账号与签名**：`NewsRadar.entitlements` 中 `aps-environment` 为 `development` 占位并注释需签名；当前仓库不配置 `DEVELOPMENT_TEAM`，CI 不做任何签名。
 2. **Push capability / 远程通知**：`NotificationManager` 只管理通知授权状态与本地通知示例；`registerForRemoteNotificationsIfPossible()` 仅为占位接入点，**当前不注册远程推送**。要收 APNs 需：付费开发者账号、开启 Push Notifications capability（如用静默推送再开 Background Modes → remote-notification）、后端保存 device token 并按 APNs topic 下发。
-3. **Live Activities 远程更新**：未上报 `pushToken`，服务端也未按 `<bundleId>.push-type.liveactivity` 下发更新；需要二期补 ActivityKit push token 收集与上报接口。
+3. **Live Activities 远程更新**：本地启动/更新/结束与前台/BGAppRefresh 同步已实现；仍未上报 `pushToken`，服务端也未按 `<bundleId>.push-type.liveactivity` 下发更新；需要二期补 ActivityKit push token 收集与上报接口。
 4. 以上证书/capability 均**不购买、不预置**，需要使用者自行在 Apple Developer 账号配置。
 
 ## Bark 现有通道
@@ -55,7 +64,7 @@ xcodebuild -project NewsRadar.xcodeproj -scheme NewsRadar \
 
 - APNs 正式接入：开发者账号签名、Push capability、device token 注册与上报后端接口约定、通知点击深链到 `StorylineDetailView`。
 - 后端实时推送源对接（替代/并行 Bark）：富媒体通知、静默推送触发刷新、未读角标同步。
-- Live Activities 实战化：从事件线启动/更新/结束 Activity，`ContentState` 由服务端阶段事件驱动，接入 push-token 与 APNs 远程更新。
+- Live Activities 二期仅剩 APNs 远程更新：Activity push token 收集与上报接口、服务端按 `<bundleId>.push-type.liveactivity` 下发 `ContentState` 更新（本地启动/更新/结束、前台与 BGAppRefresh 同步已完成）。
 - Watchlist/Health 完整页：endpoint 明细、`last_error`/`consecutive_failures` 展示、service_board/latency 详情与刷新。
 - 列表 cursor 分页「加载更多」、下拉刷新与离线缓存、时间线阶段筛选与关键词搜索。
 - 推送历史按 `status`/`kind`/`level` 筛选，以及 Bark 通道与 APNs 通道的并存/切换配置页（仍需用户自行填写，不内置 key）。

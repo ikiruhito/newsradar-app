@@ -9,6 +9,7 @@ struct StorylineDetailView: View {
     @State private var detail: StorylineDetail?
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @ObservedObject private var liveActivity = LiveActivityManager.shared
 
     init(settings: AppSettings, storyline: Storyline) {
         self.settings = settings
@@ -30,6 +31,8 @@ struct StorylineDetailView: View {
         ScrollView {
             VStack(spacing: 16) {
                 headerCard
+
+                liveActivityCard
 
                 if let errorMessage {
                     errorCard(errorMessage, hasExistingData: detail != nil)
@@ -130,6 +133,68 @@ struct StorylineDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
+    private var liveActivityCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("锁屏卡片")
+                .font(.headline)
+
+            if !liveActivity.areActivitiesEnabled {
+                Text("系统未开启实时活动，请在设置中允许")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else if liveActivity.isActive(currentStoryline.id) {
+                Text("已在锁屏显示")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.green)
+
+                HStack(spacing: 10) {
+                    Button("更新卡片") {
+                        Task {
+                            await liveActivity.startOrUpdate(
+                                storyline: currentStoryline,
+                                latest: timelineEvents.last
+                            )
+                        }
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button("结束卡片", role: .destructive) {
+                        Task {
+                            await liveActivity.end(storylineId: currentStoryline.id)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+            } else {
+                Button("启动锁屏卡片") {
+                    Task {
+                        await liveActivity.startOrUpdate(
+                            storyline: currentStoryline,
+                            latest: timelineEvents.last
+                        )
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+
+            if let lastError = liveActivity.lastError, !lastError.isEmpty {
+                Text(lastError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("无 APNs 远程更新：打开 App、回到前台或系统后台刷新时会把最新进展同步到卡片；App 被杀或长时间后台时卡片不会远程更新，实时提醒靠 Bark，点开 App 即刷新。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: UIColor.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
     private func errorCard(_ message: String, hasExistingData: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(hasExistingData ? "刷新失败" : "加载失败", systemImage: "exclamationmark.triangle.fill")
@@ -183,6 +248,9 @@ struct StorylineDetailView: View {
 
         do {
             detail = try await APIClient(settings: settings).storylineDetail(id: storyline.id)
+            if liveActivity.isActive(currentStoryline.id) {
+                await liveActivity.startOrUpdate(storyline: currentStoryline, latest: timelineEvents.last)
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -31,5 +31,13 @@
 	<string>$(NEWSRADAR_DEFAULT_BASE_URL)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>fun.purefeed.newsradar.refresh</string>
+	</array>
 </dict>
 </plist>
