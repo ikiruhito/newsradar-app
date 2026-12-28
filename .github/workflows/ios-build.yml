@@ -23,10 +23,12 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist
+          /tmp/xcodegen-dist/xcodegen/bin/xcodegen --version
 
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: /tmp/xcodegen-dist/xcodegen/bin/xcodegen generate
 
       # 未签名构建：CODE_SIGNING_ALLOWED=NO，仅用于验证可编译与打包结构
       - name: Build (unsigned)
