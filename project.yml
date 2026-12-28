@@ -1,0 +1,68 @@
+# XcodeGen 工程配置：Bundle ID 全部为占位（待定），正式签名前需替换。
+# app: fun.purefeed.newsradar（占位，待定）
+# widget: fun.purefeed.newsradar.widgets（占位，待定）
+name: NewsRadar
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  NewsRadar:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NewsRadar
+        excludes:
+          - "Info.plist"
+          - "NewsRadar.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "fun.purefeed.newsradar" # 占位（待定）
+        INFOPLIST_FILE: NewsRadar/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: NewsRadar/NewsRadar.entitlements
+    dependencies:
+      - target: NewsRadarWidgets
+
+  NewsRadarWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NewsRadarWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "fun.purefeed.newsradar.widgets" # 占位（待定）
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: NO
+    info:
+      path: NewsRadarWidgets/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: "$(DEVELOPMENT_LANGUAGE)"
+        CFBundleDisplayName: "NewsRadarWidgets"
+        CFBundleExecutable: "$(EXECUTABLE_NAME)"
+        CFBundleIdentifier: "$(PRODUCT_BUNDLE_IDENTIFIER)"
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundleName: "$(PRODUCT_NAME)"
+        CFBundlePackageType: "$(PRODUCT_BUNDLE_PACKAGE_TYPE)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSSupportsLiveActivities: true
+        NSExtension:
+          NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
+
+schemes:
+  NewsRadar:
+    build:
+      targets:
+        NewsRadar: all
+    run:
+      config: Debug

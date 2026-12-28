@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- aps-environment 为占位值：需付费开发者账号签名并在 Xcode/门户开启 Push Notifications capability 后生效。
+	     当前 MVP 不注册远程推送、不申请/购买任何签名资源；正式分发（TestFlight/App Store）需改为 production。 -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

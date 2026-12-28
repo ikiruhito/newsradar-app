@@ -1,0 +1,72 @@
+name: iOS Unsigned Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # 未签名构建：CODE_SIGNING_ALLOWED=NO，仅用于验证可编译与打包结构
+      - name: Build (unsigned)
+        run: |
+          xcodebuild \
+            -project NewsRadar.xcodeproj \
+            -scheme NewsRadar \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+
+      # 打包 unsigned IPA：未签名 IPA 不能直接安装到真机，需先自签（AltStore/Sideloadly/个人或企业证书）后安装
+      - name: Package unsigned IPA
+        run: |
+          PRODUCTS='build/DerivedData/Build/Products/Debug-iphoneos'
+          APP_PATH="$PRODUCTS/NewsRadar.app"
+          APPEX_PATH="$PRODUCTS/NewsRadarWidgets.appex"
+          test -d "$APP_PATH"
+
+          rm -rf Payload NewsRadar-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          mkdir -p Payload/NewsRadar.app/PlugIns
+
+          # 若构建系统未自动把扩展嵌入 PlugIns，则手动补齐（扩展签名同样留待自签时处理）
+          if [ -d "$APPEX_PATH" ] && [ ! -d Payload/NewsRadar.app/PlugIns/NewsRadarWidgets.appex ]; then
+            cp -R "$APPEX_PATH" Payload/NewsRadar.app/PlugIns/
+          fi
+
+          /usr/bin/zip -qry NewsRadar-unsigned.ipa Payload
+          ls -lh NewsRadar-unsigned.ipa
+          echo '注意：该 IPA 未签名，需自签后才能安装（自签时请同时签名 PlugIns 内扩展并处理 aps-environment）。'
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewsRadar-unsigned-ipa
+          path: NewsRadar-unsigned.ipa
+          if-no-files-found: error
