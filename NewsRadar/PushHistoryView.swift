@@ -46,6 +46,7 @@ struct PushHistoryView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .contentMargins(.bottom, 90, for: .scrollContent)
             .navigationTitle("推送历史")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

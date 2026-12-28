@@ -93,6 +93,7 @@ struct StorylineListView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .contentMargins(.bottom, 90, for: .scrollContent)
             .navigationTitle("正在升级事件线")
             .navigationBarTitleDisplayMode(.large)
             .refreshable {

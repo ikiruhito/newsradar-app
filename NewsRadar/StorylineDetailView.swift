@@ -82,6 +82,7 @@ struct StorylineDetailView: View {
             }
             .padding()
         }
+        .contentMargins(.bottom, 90, for: .scrollContent)
         .background(Color(uiColor: UIColor.systemGroupedBackground))
         .navigationTitle("事件线详情")
         .navigationBarTitleDisplayMode(.inline)
@@ -258,6 +259,20 @@ private struct TimelineEventRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let originalText = event.original_text,
+                   !originalText.isEmpty,
+                   originalText != event.summary {
+                    DisclosureGroup("原文附录") {
+                        Text(originalText)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
 
                 timeInformation

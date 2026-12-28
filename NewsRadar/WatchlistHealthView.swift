@@ -85,6 +85,7 @@ struct WatchlistHealthView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .contentMargins(.bottom, 90, for: .scrollContent)
             .navigationTitle("盯守")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

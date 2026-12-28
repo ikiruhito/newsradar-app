@@ -38,6 +38,7 @@ struct TimelineEvent: Decodable, Identifiable {
     let detected_at: String?
     let title: String?
     let summary: String?
+    let original_text: String?
     let source_kind: String?
     let source_ref: String?
     let level_a: Int?

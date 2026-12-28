@@ -27,6 +27,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NewsRadarDefaultBaseURL</key>
+	<string>$(NEWSRADAR_DEFAULT_BASE_URL)</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 </dict>

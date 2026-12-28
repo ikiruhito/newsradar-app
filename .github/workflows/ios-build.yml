@@ -32,6 +32,8 @@ jobs:
 
       # 未签名构建：CODE_SIGNING_ALLOWED=NO，仅用于验证可编译与打包结构
       - name: Build (unsigned)
+        env:
+          NEWSRADAR_DEFAULT_BASE_URL: ${{ vars.NEWSRADAR_DEFAULT_BASE_URL || secrets.NEWSRADAR_DEFAULT_BASE_URL }}
         run: |
           xcodebuild \
             -project NewsRadar.xcodeproj \
@@ -42,6 +44,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
+            NEWSRADAR_DEFAULT_BASE_URL="$NEWSRADAR_DEFAULT_BASE_URL" \
             build
 
       # 打包 unsigned IPA：未签名 IPA 不能直接安装到真机，需先自签（AltStore/Sideloadly/个人或企业证书）后安装

@@ -15,7 +15,11 @@ final class AppSettings: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
-        baseURLString = defaults.string(forKey: StorageKey.baseURLString) ?? ""
+        if let storedBaseURL = defaults.string(forKey: StorageKey.baseURLString) {
+            baseURLString = storedBaseURL
+        } else {
+            baseURLString = Bundle.main.object(forInfoDictionaryKey: "NewsRadarDefaultBaseURL") as? String ?? ""
+        }
         apiToken = defaults.string(forKey: StorageKey.apiToken) ?? ""
         notificationsEnabled = defaults.object(forKey: StorageKey.notificationsEnabled) as? Bool ?? false
     }
