@@ -130,7 +130,7 @@ private struct StorylineRow: View {
     }
 
     private var stageText: String {
-        let info = StageInfo(storyline.current_stage ?? "other")
+        let info = StageInfo(stage: storyline.current_stage ?? "other")
         return "\(info.emoji) \(info.label)"
     }
 

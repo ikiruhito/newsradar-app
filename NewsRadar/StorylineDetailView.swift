@@ -100,7 +100,7 @@ struct StorylineDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 10) {
-                let stage = StageInfo(currentStoryline.current_stage ?? "other")
+                let stage = StageInfo(stage: currentStoryline.current_stage ?? "other")
                 Text("\(stage.emoji) \(stage.label)")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 10)
@@ -193,7 +193,7 @@ private struct TimelineEventRow: View {
     let isLast: Bool
 
     private var stageText: String {
-        let info = StageInfo(event.stage ?? "other")
+        let info = StageInfo(stage: event.stage ?? "other")
         return "\(info.emoji) \(info.label)"
     }
 
