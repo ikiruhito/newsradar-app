@@ -1,0 +1,61 @@
+# NewsRadar（iOS MVP）
+
+原生 SwiftUI 通知与事件线 App（SwiftUI / iOS 17+ / Swift 5.9），不使用 WKWebView、不套网页。四页 Tab：事件线 / 推送 / 盯守 / 设置。
+
+## MVP 范围
+
+- **事件线**：Storyline 列表（`/api/v2/storylines`）与详情（`/api/v2/storyline/{id}`）时间线；阶段映射（threat/deployment/response/mediation/strike/counter/deescalation/statement/other）、等级 A（`level_a` 0-3）、权重 R（`weight_r` 0-100）、可信度、NEW/OLD 标签按字段原样展示，未知字段为 nil 时不造假数据。
+- **推送**：后端推送记录 `/api/v2/pushes` 历史列表（含 `level` String/Int 容错），无数据显空状态。
+- **盯守**：`/api/v2/watchlist` 账号与 endpoint 健康计数 + `/api/v2/health` 的 `overall`/`live` 简单页（MVP 占位级）。
+- **设置**：服务器 BaseURL、API Token（非空时 `Authorization: Bearer`）、通知开关（仅本地通知示例 `scheduleLocal(title:body:)`）。
+- **Live Activities**：`NewsRadarWidgets` 锁屏大号 emoji 卡片骨架（`NSSupportsLiveActivities=true`）。**当前未接 APNs 远程更新**，仅作本地 Activity 骨架。
+- 错误信封 `{ok,data,error,meta}` 与分页 `?limit=&cursor=`（`items`/`next_cursor`）由网络层契约统一处理。
+
+## 服务器与鉴权（不硬编码）
+
+- 后端只读接口**无需鉴权**，默认部署地址为 **https://your-server.example**（`/api/v2` 前缀）。
+- 遵守铁律：App 代码内 **BaseURL 默认空字符串占位，不硬编码任何服务器地址或 token/key**。首次使用请在「设置」里填写 BaseURL（例如上面默认部署地址），Token 留空即可；仅当你自建需要鉴权的后端时再填 Token。
+
+## XcodeGen 生成与本地构建
+
+```bash
+brew install xcodegen
+xcodegen generate
+open NewsRadar.xcodeproj
+```
+
+- 使用 Xcode 15+ 打开，iOS 17.0 部署目标，Swift 5.9。
+- Bundle ID 均为占位（待定）：App `fun.purefeed.newsradar`，Widget Extension `fun.purefeed.newsradar.widgets`；正式签名前请替换为你自己的域名反向标识。
+- 命令行未签名验证：
+
+```bash
+xcodebuild -project NewsRadar.xcodeproj -scheme NewsRadar \
+  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+## CI 与 unsigned IPA
+
+- `.github/workflows/ios-build.yml` 在 `macos-14` runner 安装 XcodeGen、生成工程、`xcodebuild CODE_SIGNING_ALLOWED=NO` 未签名构建，并将 `Payload` 打包为 `NewsRadar-unsigned.ipa` 上传 artifact（同时确保 `PlugIns` 内含 widget 扩展）。
+- **该 IPA 未签名，不能直接安装**：需自签后安装（AltStore / Sideloadly / Xcode 个人签名导出重签等）。自签时需对 App 与 `PlugIns/*.appex` 分别签名，且 `aps-environment=development` 与个人免费证书不完全兼容，必要时先移除 aps entitlement 再签（那样远程推送不可用，符合 MVP 预期）。
+
+## 签名与 APNs 缺口（明确未实现）
+
+1. **开发者账号与签名**：`NewsRadar.entitlements` 中 `aps-environment` 为 `development` 占位并注释需签名；当前仓库不配置 `DEVELOPMENT_TEAM`，CI 不做任何签名。
+2. **Push capability / 远程通知**：`NotificationManager` 只管理通知授权状态与本地通知示例；`registerForRemoteNotificationsIfPossible()` 仅为占位接入点，**当前不注册远程推送**。要收 APNs 需：付费开发者账号、开启 Push Notifications capability（如用静默推送再开 Background Modes → remote-notification）、后端保存 device token 并按 APNs topic 下发。
+3. **Live Activities 远程更新**：未上报 `pushToken`，服务端也未按 `<bundleId>.push-type.liveactivity` 下发更新；需要二期补 ActivityKit push token 收集与上报接口。
+4. 以上证书/capability 均**不购买、不预置**，需要使用者自行在 Apple Developer 账号配置。
+
+## Bark 现有通道
+
+- 现有后端的推送/告警投递继续走 **Bark 通道**（消息到达用户现有 Bark App），本 App 不改该链路，也不硬编码任何 Bark 服务器地址或 key。
+- 在 APNs 未接通前，本 App **本机不会直接收到远程推送**；「推送」页展示的是后端 `/api/v2/pushes` 记录（可用于核对 Bark 发送状态、`last_error`、`attempts`、延迟与 `latency_breach` 等），本地通知只是 `scheduleLocal` 示例，可用于验证授权与横幅样式。
+- 因此短期使用方式：Bark App 负责实时响铃提醒，NewsRadar 负责事件线、时间线与推送历史/健康查看。
+
+## 二期清单
+
+- APNs 正式接入：开发者账号签名、Push capability、device token 注册与上报后端接口约定、通知点击深链到 `StorylineDetailView`。
+- 后端实时推送源对接（替代/并行 Bark）：富媒体通知、静默推送触发刷新、未读角标同步。
+- Live Activities 实战化：从事件线启动/更新/结束 Activity，`ContentState` 由服务端阶段事件驱动，接入 push-token 与 APNs 远程更新。
+- Watchlist/Health 完整页：endpoint 明细、`last_error`/`consecutive_failures` 展示、service_board/latency 详情与刷新。
+- 列表 cursor 分页「加载更多」、下拉刷新与离线缓存、时间线阶段筛选与关键词搜索。
+- 推送历史按 `status`/`kind`/`level` 筛选，以及 Bark 通道与 APNs 通道的并存/切换配置页（仍需用户自行填写，不内置 key）。
