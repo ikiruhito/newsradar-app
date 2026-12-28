@@ -120,9 +120,9 @@ struct Endpoint: Decodable, Identifiable {
         last_ok_at = try container.decodeIfPresent(String.self, forKey: .last_ok_at)
         last_error = try container.decodeIfPresent(String.self, forKey: .last_error)
         consecutive_failures = try container.decodeIfPresent(Int.self, forKey: .consecutive_failures)
-        if let value = try? container.decodeIfPresent(Int.self, forKey: .last_status), let value {
+        if let value = try? container.decodeIfPresent(Int.self, forKey: .last_status) {
             last_status = value
-        } else if let text = try? container.decodeIfPresent(String.self, forKey: .last_status), let text {
+        } else if let text = try? container.decodeIfPresent(String.self, forKey: .last_status) {
             last_status = Int(text)
         } else {
             last_status = nil
@@ -175,23 +175,23 @@ struct HealthData: Decodable {
 }
 
 private func decodeFlexibleString<K: CodingKey>(from container: KeyedDecodingContainer<K>, forKey key: K) -> String? {
-    if let value = try? container.decodeIfPresent(String.self, forKey: key), let value {
+    if let value = try? container.decodeIfPresent(String.self, forKey: key) {
         return value
     }
-    if let value = try? container.decodeIfPresent(Int.self, forKey: key), let value {
+    if let value = try? container.decodeIfPresent(Int.self, forKey: key) {
         return String(value)
     }
     return nil
 }
 
 private func decodeFlexibleBool<K: CodingKey>(from container: KeyedDecodingContainer<K>, forKey key: K) -> Bool? {
-    if let value = try? container.decodeIfPresent(Bool.self, forKey: key), let value {
+    if let value = try? container.decodeIfPresent(Bool.self, forKey: key) {
         return value
     }
-    if let value = try? container.decodeIfPresent(Int.self, forKey: key), let value {
+    if let value = try? container.decodeIfPresent(Int.self, forKey: key) {
         return value != 0
     }
-    if let value = try? container.decodeIfPresent(String.self, forKey: key), let value {
+    if let value = try? container.decodeIfPresent(String.self, forKey: key) {
         switch value.lowercased() {
         case "true", "1", "yes": return true
         case "false", "0", "no": return false
