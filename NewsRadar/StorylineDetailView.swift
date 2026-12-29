@@ -230,13 +230,13 @@ struct StorylineDetailView: View {
     }
 
     private func displayDate(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
-        guard let date = DateParse.parse(raw) else { return raw }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: date)
+        guard let text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+            return nil
+        }
+        if let formatted = BeijingTime.format(text) {
+            return formatted
+        }
+        return "\(text)（原文）"
     }
 
     @MainActor
@@ -263,6 +263,12 @@ private struct TimelineEventRow: View {
 
     private var stageText: String {
         let info = StageInfo(stage: event.stage ?? "other")
+        if let rawLabel = event.stage_label {
+            let label = rawLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !label.isEmpty {
+                return "\(info.emoji) \(label)"
+            }
+        }
         return "\(info.emoji) \(info.label)"
     }
 
@@ -310,28 +316,26 @@ private struct TimelineEventRow: View {
                     }
                 }
 
-                if let credibility = event.credibility, !credibility.isEmpty {
-                    Text("可信度：\(credibility)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                Text(factText)
+                    .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                factMetadata
+
+                if let summary = trimmed(event.summary), summary != factText {
+                    DisclosureGroup("背景与影响（默认折叠）") {
+                        Text(summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
 
-                if let title = event.title, !title.isEmpty {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let summary = event.summary, !summary.isEmpty {
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let originalText = event.original_text,
-                   !originalText.isEmpty,
-                   originalText != event.summary {
+                if let originalText = trimmed(event.original_text),
+                   originalText != trimmed(event.summary) {
                     DisclosureGroup("原文附录") {
                         Text(originalText)
                             .font(.caption)
@@ -342,8 +346,6 @@ private struct TimelineEventRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-
-                timeInformation
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -353,21 +355,106 @@ private struct TimelineEventRow: View {
         }
     }
 
-    @ViewBuilder
-    private var timeInformation: some View {
+    private var factText: String {
+        let actor = trimmed(event.actor)
+        let target = trimmed(event.target)
+        let action = trimmed(event.action)
+
+        if let actor, let action {
+            if let target {
+                return "\(actor)对\(target)\(action)"
+            }
+            return "\(actor)\(action)"
+        }
+        if let action {
+            if let target {
+                return "\(action)（\(target)）"
+            }
+            return action
+        }
+        if let fact = trimmed(event.fact) { return fact }
+        if let title = trimmed(event.title) { return title }
+        if let actor, let target {
+            return "\(actor) → \(target)"
+        }
+        if let actor { return actor }
+        if let target { return target }
+        return "事实字段未提供"
+    }
+
+    private var sourceText: String {
+        let parts = [event.source_name, event.source_kind, event.source_ref].compactMap { trimmed($0) }
+        return parts.isEmpty ? "来源：未标注" : "来源：" + parts.joined(separator: " · ")
+    }
+
+    private var sourceURL: URL? {
+        guard let ref = trimmed(event.source_ref),
+              let url = URL(string: ref),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              url.host != nil else {
+            return nil
+        }
+        return url
+    }
+
+    private var claimText: String {
+        let candidate = trimmed(event.claim_status) ?? trimmed(event.credibility)
+        guard let raw = candidate else { return "宣称/证实：未标注" }
+        let text = raw.lowercased()
+
+        if text.contains("unverified") || text.contains("unconfirmed") || text.contains("not verified") || text.contains("not confirmed") || text.contains("pending") || text.contains("待证实") || text.contains("待确认") || text.contains("待核实") || text.contains("未证实") || text.contains("未经证实") || text.contains("未获证实") || text.contains("无法证实") || text.contains("未确认") {
+            return "宣称/证实：待证实"
+        }
+        if text.contains("claimed") || text.contains("alleged") || text.contains("宣称") || text.contains("声称") || text.contains("据称") {
+            return "宣称/证实：宣称，待证实"
+        }
+        if text.contains("disputed") || text.contains("有争议") {
+            return "宣称/证实：有争议"
+        }
+        if text.contains("confirmed") || text.contains("verified") || text.contains("证实") || text.contains("已确认") {
+            return "宣称/证实：已证实"
+        }
+        return "可信度：\(raw)"
+    }
+
+    private var factMetadata: some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let eventTime = formattedDate(event.event_at) {
-                Text("事件时间：\(eventTime)")
+            Text(timeLine("时间", event.event_at))
+
+            if let detected = trimmed(event.detected_at),
+               detected != trimmed(event.event_at) {
+                Text(timeLine("监测时间", detected))
             }
-            if let detectedTime = formattedDate(event.detected_at) {
-                Text("监测时间：\(detectedTime)")
+
+            if let url = sourceURL {
+                Link(destination: url) {
+                    Text(sourceText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            } else {
+                Text(sourceText)
             }
-            if formattedDate(event.event_at) == nil && formattedDate(event.detected_at) == nil {
-                Text("时间未知")
-            }
+
+            Text(claimText)
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+
+    private func timeLine(_ label: String, _ raw: String?) -> String {
+        guard let value = trimmed(raw) else { return "\(label)：未知" }
+        if let formatted = BeijingTime.format(value) {
+            return "\(label)：\(formatted)"
+        }
+        return "\(label)：\(value)（原文）"
+    }
+
+    private func trimmed(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
 
     private func levelBadge(_ level: Int) -> some View {
@@ -408,13 +495,4 @@ private struct TimelineEventRow: View {
         }
     }
 
-    private func formattedDate(_ raw: String?) -> String? {
-        guard let raw, !raw.isEmpty else { return nil }
-        guard let date = DateParse.parse(raw) else { return raw }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: date)
-    }
 }

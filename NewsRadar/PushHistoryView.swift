@@ -135,7 +135,7 @@ struct PushHistoryView: View {
         for (label, rawValue) in candidates {
             guard let rawValue, !rawValue.isEmpty else { continue }
             if let date = DateParse.parse(rawValue) {
-                return "\(label)：\(Self.timeFormatter.string(from: date))"
+                return "\(label)：\(Self.timeFormatter.string(from: date))（北京时间）"
             }
             return "\(label)：\(rawValue)"
         }
@@ -150,6 +150,7 @@ struct PushHistoryView: View {
     private static var timeFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
+        formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return formatter
     }

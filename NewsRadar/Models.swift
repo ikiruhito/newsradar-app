@@ -44,6 +44,12 @@ struct TimelineEvent: Decodable, Identifiable {
     let level_a: Int?
     let weight_r: Double?
     let credibility: String?
+    let actor: String?
+    let target: String?
+    let action: String?
+    let fact: String?
+    let claim_status: String?
+    let source_name: String?
     let new_old: String?
     let prev_stage: String?
     let created_at: String?
@@ -267,5 +273,20 @@ enum DateParse {
         }
 
         return nil
+    }
+}
+
+enum BeijingTime {
+    static func format(_ raw: String?, seconds: Bool = false) -> String? {
+        guard let text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+            return nil
+        }
+        guard let date = DateParse.parse(text) else { return nil }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        formatter.dateFormat = seconds ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd HH:mm"
+        return formatter.string(from: date) + "（北京时间）"
     }
 }
