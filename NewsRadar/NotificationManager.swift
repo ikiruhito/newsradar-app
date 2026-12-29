@@ -6,10 +6,9 @@ import UserNotifications
 final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationManager()
 
-    @Published var authorizationStatus: UNAuthorizationStatus
+    @Published var authorizationStatus: UNAuthorizationStatus = .notDetermined
 
     nonisolated override init() {
-        authorizationStatus = .notDetermined
         super.init()
     }
 
